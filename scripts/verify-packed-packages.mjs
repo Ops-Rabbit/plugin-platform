@@ -55,6 +55,7 @@ try {
     if (manifest.name === "@opsrabbit/plugin-sdk")
       for (const schema of [
         "schemas/opsrabbit-plugin.schema.json",
+        "schemas/opsrabbit-login-acceptance.schema.json",
         "schemas/opsrabbit-form-starter-pack.schema.json",
         "schemas/opsrabbit-structured-classification-request.schema.json",
         "schemas/opsrabbit-structured-classification-result.schema.json",

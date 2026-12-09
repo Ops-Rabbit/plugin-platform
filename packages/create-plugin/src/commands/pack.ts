@@ -1,6 +1,6 @@
 import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { basename, join, relative, resolve, sep } from "node:path";
-import { strToU8, zipSync, type Zippable } from "fflate";
+import { zipSync, type Zippable } from "fflate";
 import { checkPluginDirectory } from "./check.js";
 import { validatePluginDirectory } from "./validate.js";
 
@@ -82,7 +82,7 @@ async function addToArchive(
   if (!info.isFile()) return;
   const name = relative(root, path).split(sep).join("/");
   archive[name] = [
-    strToU8(await readFile(path, "utf8")),
+    await readFile(path),
     { mtime: new Date("1980-01-01T00:00:00.000Z") },
   ];
 }

@@ -31,6 +31,10 @@ const starterIds = [
   "document-capture",
 ];
 await mkdir(tarballDirectory);
+execFileSync("node", ["scripts/verify-login-page-consumer.mjs"], {
+  cwd: root,
+  stdio: "inherit",
+});
 execFileSync("node", ["scripts/verify-channel-approval-consumer.mjs"], {
   cwd: root,
   stdio: "inherit",

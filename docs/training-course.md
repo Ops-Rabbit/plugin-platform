@@ -1070,3 +1070,13 @@ Use the optional adapter-only resolver for trusted Teams routing or a confirmed 
 The channel messaging reference helper snapshots and freezes requests before asynchronous lookup and returns detached frozen results. Its packed TypeScript consumer verifies optional adapter-context inference and older-adapter compatibility. Count rejected malformed requests toward the four-call budget as well as successful lookups.
 
 Opt into the adapter reference context with `ChannelMessagingAdapterV1<Context, Context & ChannelMessagingReferencesContextV1>`. The send-context parameter defaults to the original Context, preserving generic dispatchers and void-context adapters; no resolver is added to configuration discovery.
+
+## Optional login surface on an existing plugin
+
+A plugin may declare `loginPage` alongside its existing tools and workspace.
+See [login page v1](login-page-v1.md) for the separate public browser entry,
+explicit asset inventory, host-owned auth broker and required trust approval.
+Never expose a backend entry or reuse an authenticated workspace as a public
+login module. Acceptance evidence and session refresh remain host-owned.
+This capability requires the coordinated SDK release and host 0.14.0; it does
+not make an older host compatible.

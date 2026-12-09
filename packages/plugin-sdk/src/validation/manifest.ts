@@ -1,3 +1,4 @@
+import { validateLoginPageV1 } from "./login-page.js";
 import { validatePluginInboundRegistration } from "./inbound-registration.js";
 import { validatePluginResourceCapability } from "./resource-records.js";
 import {
@@ -48,6 +49,7 @@ const TOP_LEVEL = new Set([
   "settings",
   "navigation",
   "frontend",
+  "loginPage",
   "adminWorkspace",
   "localization",
   "formStarterPack",
@@ -116,6 +118,50 @@ export function validateManifest(
       (v) => VERSION.test(v),
       "Use semantic version x.y.z.",
     );
+  if (input.loginPage !== undefined) {
+    issues.push(
+      ...validateLoginPageV1(input.loginPage).issues.map((entry) => ({
+        ...entry,
+        path: `$.loginPage${entry.path.slice(1)}`,
+      })),
+    );
+    if (!hasMinimumVersion(input.minimumOpsRabbitVersion, 0, 14, 0))
+      issues.push(
+        issue(
+          "$.minimumOpsRabbitVersion",
+          "unsupported",
+          "loginPage requires minimumOpsRabbitVersion 0.14.0 or later.",
+        ),
+      );
+    if (record(input.loginPage)) {
+      const privateEntries = [
+        input.main,
+        ...(record(input.frontend)
+          ? [
+              input.frontend.entry,
+              ...(Array.isArray(input.frontend.styles)
+                ? input.frontend.styles
+                : []),
+            ]
+          : []),
+      ];
+      if (
+        privateEntries.some(
+          (entry) =>
+            typeof entry === "string" &&
+            (entry.includes("//") ||
+              entry.toLowerCase().startsWith("./dist/login/")),
+        )
+      )
+        issues.push(
+          issue(
+            "$.loginPage",
+            "invalid",
+            "Login files must not expose backend or authenticated workspace entries.",
+          ),
+        );
+    }
+  }
   validatePublisher(input.publisher, issues);
   validateRequiredEntitlements(input.requiredEntitlements, issues);
   validateDatabase(input.database, input.capabilities, issues);

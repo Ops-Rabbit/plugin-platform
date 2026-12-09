@@ -87,3 +87,11 @@ SDK 0.30.0 provides `packages/plugin-sdk/reference/inbound-registration.mjs` alo
 The adapter-only messaging reference `packages/plugin-sdk/reference/channel-messaging-references.mjs` demonstrates bounded destination routing and confirmed-message lookup. It is verified with the packed SDK and testing harness by `scripts/verify-channel-messaging-consumer.mjs`. This extends the existing messaging reference rather than adding a new starter id. See [channel messaging](channel-messaging-v1.md).
 
 `packages/plugin-sdk/reference/channel-messaging-consumer.ts` compiles outside the workspace against the packed SDK, covering request/result types, optional resolver context and existing adapters. The same consumer script checks a deliberately invalid request fails compilation without using type suppression comments.
+
+## Login capability reference (next release)
+
+`packages/plugin-sdk/reference/login-page.mjs` is an executable browser module
+to adapt into an existing plugin. No additional starter id or separate plugin
+is required. It demonstrates host-discovered authentication methods, ephemeral
+password submission, combined/separate unchecked acceptance and disposal.
+See [the contract](login-page-v1.md) for host responsibilities and compatibility.

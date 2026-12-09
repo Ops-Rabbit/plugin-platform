@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.41.0 - Unreleased
+
+- Add optional loginPage v1 on an existing plugin with separate public browser entry and explicit bounded regular-file assets. It can coexist with existing workspaces and tools.
+- Export typed host authentication/readiness/acceptance interfaces and strict manifest, acceptance and public inventory validators; require host 0.14.0. Add schema, CLI file checks, executable reference and tests.
+- Host authentication, session refresh, policy enforcement, evidence and recovery remain host responsibilities. This release does not implement a host login surface by itself.
+- Preserve raw binary bytes in plugin archives so public login logos and fonts survive packaging. Add byte-for-byte ZIP regression coverage.
+- Update training and reference documentation; align SDK and CLI at 0.41.0.
+
 ## 0.40.0 - Unreleased
 
 - Add workspace signed-in identity and sign-out v1: two opt-in native workspace frontend capabilities. `actor.email.read` adds the signed-in user's own email as `OpsRabbitWorkspaceContext.actor.email`; `session.end` adds `OpsRabbitWorkspaceContext.session.signOut()` (`OpsRabbitWorkspaceSessionV1`), which asks the host to revoke the OpsRabbit session, clear its client state and open the login page. The host requires recent user activation and a mounted workspace; plugins never call authentication endpoints or clear cookies.

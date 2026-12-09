@@ -528,6 +528,71 @@
           }
         }
       ]
+    },
+    "loginPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "entry", "styles", "assets"],
+      "properties": {
+        "schemaVersion": {
+          "const": "1"
+        },
+        "entry": {
+          "type": "string",
+          "maxLength": 240,
+          "allOf": [
+            {
+              "pattern": "^\\./dist/login/(?!.*\\.\\.)(?:[A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.(?:js|css|png|jpg|jpeg|webp|svg|woff2)(?![\\s\\S])",
+              "type": "string"
+            },
+            {
+              "pattern": "\\.js(?![\\s\\S])",
+              "type": "string"
+            },
+            {
+              "not": {
+                "type": "string",
+                "pattern": "^\\./dist/login/[aA][sS][sS][eE][tT][sS]/"
+              }
+            }
+          ]
+        },
+        "styles": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 240,
+            "allOf": [
+              {
+                "pattern": "^\\./dist/login/(?!.*\\.\\.)(?:[A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.(?:js|css|png|jpg|jpeg|webp|svg|woff2)(?![\\s\\S])",
+                "type": "string"
+              },
+              {
+                "pattern": "\\.css(?![\\s\\S])",
+                "type": "string"
+              },
+              {
+                "not": {
+                  "type": "string",
+                  "pattern": "^\\./dist/login/[aA][sS][sS][eE][tT][sS]/"
+                }
+              }
+            ]
+          }
+        },
+        "assets": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 240,
+            "pattern": "^\\./dist/login/assets/(?!.*\\.\\.)(?:[A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.(?:js|css|png|jpg|jpeg|webp|svg|woff2)(?![\\s\\S])"
+          }
+        }
+      }
     }
   },
   "properties": {
@@ -3008,6 +3073,9 @@
           "localization"
         ]
       }
+    },
+    "loginPage": {
+      "$ref": "#/$defs/loginPage"
     }
   },
   "dependentRequired": {
@@ -3802,6 +3870,52 @@
               "tenantProvisioning": {}
             },
             "required": ["tenantProvisioning"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["loginPage"],
+        "properties": {
+          "loginPage": {}
+        }
+      },
+      "then": {
+        "required": ["minimumOpsRabbitVersion"],
+        "properties": {
+          "minimumOpsRabbitVersion": {
+            "pattern": "^(?:0\\.14\\.0|0\\.14\\.[1-9][0-9]*(?:-[0-9A-Za-z.-]+)?|0\\.(?:1[5-9]|[2-9][0-9]|[1-9][0-9]{2,})\\.[0-9]+(?:-[0-9A-Za-z.-]+)?|[1-9][0-9]*\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?)$",
+            "type": "string"
+          },
+          "main": {
+            "type": "string",
+            "not": {
+              "pattern": "//|^\\./dist/[lL][oO][gG][iI][nN]/",
+              "type": "string"
+            }
+          },
+          "frontend": {
+            "type": "object",
+            "properties": {
+              "entry": {
+                "type": "string",
+                "not": {
+                  "pattern": "//|^\\./dist/[lL][oO][gG][iI][nN]/",
+                  "type": "string"
+                }
+              },
+              "styles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "not": {
+                    "type": "string",
+                    "pattern": "//|^\\./dist/[lL][oO][gG][iI][nN]/"
+                  }
+                }
+              }
+            }
           }
         }
       }

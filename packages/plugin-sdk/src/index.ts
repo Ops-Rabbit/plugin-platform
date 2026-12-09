@@ -44,3 +44,6 @@ export * from "./validation/inbound-registration.js";
 
 export * from "./contracts/channel-messaging-references.js";
 export * from "./validation/channel-messaging-references.js";
+
+export * from "./contracts/login-page.js";
+export * from "./validation/login-page.js";

@@ -1,6 +1,6 @@
 {
   "name": "@opsrabbit/plugin-sdk",
-  "version": "0.40.0",
+  "version": "0.41.0",
   "description": "Public contracts, validation, and testing utilities for OpsRabbit plugins",
   "type": "module",
   "license": "Apache-2.0",
@@ -61,7 +61,8 @@
     "./channel-messaging-reference-request-schema": "./schemas/opsrabbit-channel-messaging-reference-request.schema.json",
     "./channel-messaging-reference-result-schema": "./schemas/opsrabbit-channel-messaging-reference-result.schema.json",
     "./tenant-provisioning-request-schema": "./schemas/opsrabbit-tenant-provisioning-request.schema.json",
-    "./tenant-provisioning-result-schema": "./schemas/opsrabbit-tenant-provisioning-result.schema.json"
+    "./tenant-provisioning-result-schema": "./schemas/opsrabbit-tenant-provisioning-result.schema.json",
+    "./login-acceptance-schema": "./schemas/opsrabbit-login-acceptance.schema.json"
   },
   "scripts": {
     "build": "node ../../scripts/clean-directory.mjs dist && tsc -p tsconfig.build.json",

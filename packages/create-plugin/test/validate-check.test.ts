@@ -31,6 +31,77 @@ async function preparedPlugin(): Promise<string> {
 }
 
 describe("plugin directory validation", () => {
+  it("rejects login asset spelling that differs from the packaged filesystem path", async () => {
+    const target = await preparedPlugin();
+    try {
+      const manifestPath = join(target, "opsrabbit.plugin.json");
+      const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+      await writeFile(
+        manifestPath,
+        JSON.stringify({
+          ...manifest,
+          minimumOpsRabbitVersion: "0.14.0",
+          loginPage: {
+            schemaVersion: "1",
+            entry: "./dist/login/INDEX.js",
+            styles: [],
+            assets: [],
+          },
+        }),
+      );
+      await mkdir(join(target, "dist", "login"));
+      await writeFile(
+        join(target, "dist", "login", "index.js"),
+        "export function mount() {};",
+      );
+      expect(
+        (await validatePluginDirectory(target)).issues.length,
+      ).toBeGreaterThan(0);
+    } finally {
+      await rm(target, { recursive: true, force: true });
+    }
+  });
+
+  it("validates separate public login files on an existing plugin", async () => {
+    const target = await preparedPlugin();
+    try {
+      const manifestPath = join(target, "opsrabbit.plugin.json");
+      const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+      await writeFile(
+        manifestPath,
+        JSON.stringify({
+          ...manifest,
+          minimumOpsRabbitVersion: "0.14.0",
+          loginPage: {
+            schemaVersion: "1",
+            entry: "./dist/login/index.js",
+            styles: [],
+            assets: [],
+          },
+        }),
+      );
+      expect(
+        (await validatePluginDirectory(target)).issues.length,
+      ).toBeGreaterThan(0);
+      await mkdir(join(target, "dist", "login"));
+      await writeFile(
+        join(target, "dist", "login", "index.js"),
+        "export function mount() {};",
+      );
+      expect((await validatePluginDirectory(target)).issues).toEqual([]);
+      await rm(join(target, "dist", "login", "index.js"));
+      await symlink(
+        join(target, "dist", "index.js"),
+        join(target, "dist", "login", "index.js"),
+      );
+      expect((await validatePluginDirectory(target)).issues).toContainEqual(
+        expect.objectContaining({ code: "asset-read" }),
+      );
+    } finally {
+      await rm(target, { recursive: true, force: true });
+    }
+  });
+
   it("requires localized Inbound business configuration labels in every declared locale", async () => {
     const target = await preparedPlugin();
     try {

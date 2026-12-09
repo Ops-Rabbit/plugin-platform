@@ -3,6 +3,7 @@ import { join, relative, resolve, sep } from "node:path";
 import {
   validateFormStarterPack,
   validateManifest,
+  validateLoginPageInventoryV1,
   type PluginManifest,
   type ValidationIssue,
 } from "@opsrabbit/plugin-sdk";
@@ -34,6 +35,7 @@ export async function validatePluginDirectory(
     ...(await validateReferencedStarterPack(directory, result.value)),
     ...(await validateReferencedMigrations(directory, result.value)),
     ...(await validateReferencedFrontend(directory, result.value)),
+    ...(await validateReferencedLoginPage(directory, result.value)),
     ...(await validateReferencedLocalization(directory, result.value)),
   ];
   return { manifest: result.value, issues };
@@ -181,6 +183,10 @@ async function validateReferencedFrontend(
   if (!frontend) return [];
   const paths = new Set<string>([frontend.entry, ...frontend.styles]);
   const issues: ValidationIssue[] = [];
+  const loginFiles = new Set<string | undefined>([
+    manifest.loginPage?.entry,
+    ...(manifest.loginPage?.assets ?? []),
+  ]);
   try {
     const main = manifest.main.replace(/^\.\//u, "");
     const entry = frontend.entry.replace(/^\.\//u, "");
@@ -191,7 +197,8 @@ async function validateReferencedFrontend(
       if (
         relativePath.endsWith(".js") &&
         relativePath !== main &&
-        relativePath !== entry
+        relativePath !== entry &&
+        !loginFiles.has(`./${relativePath}`)
       )
         issues.push(
           frontendIssue(
@@ -500,4 +507,49 @@ function starterPackIssue(
 
 function readableError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+async function validateReferencedLoginPage(
+  directory: string,
+  manifest: PluginManifest,
+): Promise<ValidationIssue[]> {
+  const page = manifest.loginPage;
+  if (!page) return [];
+  const inventory: Array<{ path: string; bytes: number }> = [];
+  const issues: ValidationIssue[] = [];
+  let actual: Set<string>;
+  try {
+    actual = new Set(
+      await listRegularFiles(resolve(directory, "dist"), directory),
+    );
+  } catch (error) {
+    return [
+      {
+        path: "$.loginPage",
+        code: "asset-read",
+        message: readableError(error),
+      },
+    ];
+  }
+  for (const file of [page.entry, ...page.styles, ...page.assets]) {
+    try {
+      const path = resolve(directory, file);
+      if (!actual.has(file.slice(2)))
+        throw new Error(
+          "Login asset spelling must exactly match its packaged path.",
+        );
+      await rejectSymlinkSegments(directory, path);
+      const stat = await lstat(path);
+      if (!stat.isFile())
+        throw new Error("Login assets must be regular files.");
+      inventory.push({ path: file.slice(2), bytes: stat.size });
+    } catch (error) {
+      issues.push({
+        path: file,
+        code: "asset-read",
+        message: readableError(error),
+      });
+    }
+  }
+  return [...issues, ...validateLoginPageInventoryV1(page, inventory)];
 }

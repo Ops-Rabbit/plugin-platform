@@ -1,4 +1,11 @@
-import { mkdtemp, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { unzipSync } from "fflate";
@@ -23,6 +30,43 @@ async function builtPlugin(): Promise<string> {
 }
 
 describe("packPlugin", () => {
+  it("preserves binary login assets byte for byte", async () => {
+    const target = await builtPlugin();
+    try {
+      const manifestPath = join(target, "opsrabbit.plugin.json");
+      const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+      await writeFile(
+        manifestPath,
+        JSON.stringify({
+          ...manifest,
+          minimumOpsRabbitVersion: "0.14.0",
+          loginPage: {
+            schemaVersion: "1",
+            entry: "./dist/login/index.js",
+            styles: [],
+            assets: ["./dist/login/assets/logo.png"],
+          },
+        }),
+      );
+      await mkdir(join(target, "dist", "login", "assets"), { recursive: true });
+      await writeFile(
+        join(target, "dist", "login", "index.js"),
+        "export function mount() {};",
+      );
+      const binary = Uint8Array.from([
+        0x89, 0x50, 0x4e, 0x47, 0, 0xff, 0xfe, 0x80, 0xc3, 0x28,
+      ]);
+      await writeFile(
+        join(target, "dist", "login", "assets", "logo.png"),
+        binary,
+      );
+      const zip = unzipSync(await readFile(await packPlugin(target)));
+      expect(zip["dist/login/assets/logo.png"]).toEqual(binary);
+    } finally {
+      await rm(target, { recursive: true, force: true });
+    }
+  });
+
   it("creates a bounded deterministic archive", async () => {
     const target = await builtPlugin();
     await writeFile(join(target, ".env"), "SECRET=do-not-package");

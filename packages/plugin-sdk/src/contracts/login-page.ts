@@ -1,9 +1,12 @@
+import type { LoginPluginBrokerV1 } from "./login-access.js";
 /** Login is an optional surface on an ordinary plugin, not a separate plugin kind. */
 export const LOGIN_PAGE_SCHEMA_VERSION = "1" as const;
 export const LOGIN_PAGE_MINIMUM_OPSRABBIT_VERSION = "0.14.0" as const;
 
 /** All paths are explicit public files: no workspace assets or settings are exposed. */
 export interface PluginLoginPageV1 {
+  /** Explicit renderer compatibility with this package's loginAccess provider. */
+  accessProvider?: "self";
   schemaVersion: typeof LOGIN_PAGE_SCHEMA_VERSION;
   entry: `./dist/login/${string}.js`;
   styles: Array<`./dist/login/${string}.css`>;
@@ -11,6 +14,7 @@ export interface PluginLoginPageV1 {
 }
 
 export type LoginFlowStateV1 =
+  | "plugin_access_required"
   | "authentication_required"
   | "password_upgrade_required"
   | "acceptance_required"
@@ -62,6 +66,7 @@ export interface LoginAcceptanceRequestV1 {
 
 /** No cookies, provider tokens, secrets, tenant roster or workspace broker. */
 export interface OpsRabbitLoginContextV1 {
+  readonly plugin?: LoginPluginBrokerV1;
   schemaVersion: typeof LOGIN_PAGE_SCHEMA_VERSION;
   locale: string;
   theme: "light" | "dark";

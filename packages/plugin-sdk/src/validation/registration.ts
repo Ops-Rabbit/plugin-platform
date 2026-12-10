@@ -7,6 +7,7 @@ import type { PluginManifest } from "../contracts/manifest.js";
 import type { PluginDefinition } from "../contracts/registration.js";
 
 const SECTIONS = [
+  "loginAccess",
   "tools",
   "actions",
   "scheduledJobs",
@@ -42,6 +43,7 @@ export function validateRegistration(
   for (const section of SECTIONS.filter(
     (entry) =>
       ![
+        "loginAccess",
         "resourceLifecycle",
         "inboundLifecycle",
         "knowledgeEmailProcessor",
@@ -58,6 +60,30 @@ export function validateRegistration(
         issue(`$.${section}`, "type", `${section} must be an array.`),
       );
   if (issues.some(({ code }) => code === "type")) return issues;
+
+  if (Boolean(manifest.loginAccess) !== Boolean(definition.loginAccess))
+    issues.push(
+      issue(
+        "$.loginAccess",
+        "metadata-mismatch",
+        "Login access declaration and registration must agree.",
+      ),
+    );
+  if (
+    definition.loginAccess &&
+    (typeof definition.loginAccess.checkAccess !== "function" ||
+      typeof definition.loginAccess.invoke !== "function" ||
+      Object.keys(definition.loginAccess).some(
+        (key) => !["checkAccess", "invoke"].includes(key),
+      ))
+  )
+    issues.push(
+      issue(
+        "$.loginAccess",
+        "type",
+        "Login access requires checkAccess and invoke handlers.",
+      ),
+    );
 
   const declaredEmailProcessor = manifest.capabilities.knowledgeEmailProcessor;
   const registeredEmailProcessor = definition.knowledgeEmailProcessor;

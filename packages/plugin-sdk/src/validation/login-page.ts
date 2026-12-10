@@ -15,8 +15,26 @@ export function validateLoginPageV1(
   input: unknown,
 ): ValidationResult<PluginLoginPageV1> {
   const issues: ValidationIssue[] = [];
-  if (!object(input, ["schemaVersion", "entry", "styles", "assets"], issues))
+  if (
+    !object(
+      input,
+      [
+        "schemaVersion",
+        "entry",
+        "styles",
+        "assets",
+        ...(input &&
+        typeof input === "object" &&
+        Object.hasOwn(input, "accessProvider")
+          ? ["accessProvider"]
+          : []),
+      ],
+      issues,
+    )
+  )
     return { ok: false, issues };
+  if (Object.hasOwn(input, "accessProvider") && input.accessProvider !== "self")
+    invalid(issues, "$.accessProvider");
   if (input.schemaVersion !== "1") invalid(issues, "$.schemaVersion");
   if (
     !asset(input.entry, ".js") ||

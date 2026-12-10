@@ -1080,3 +1080,7 @@ Never expose a backend entry or reuse an authenticated workspace as a public
 login module. Acceptance evidence and session refresh remain host-owned.
 This capability requires the coordinated SDK release and host 0.14.0; it does
 not make an older host compatible.
+
+## Plugin-owned login access
+
+SDK 0.42.0 adds the separate `loginAccess` provider and `context.plugin.invoke` login broker. The host authenticates, limits and fences operations and enforces the independent provider on protected interactive requests. Providers own external policy/consent logic. See [login access v1](login-access-v1.md).

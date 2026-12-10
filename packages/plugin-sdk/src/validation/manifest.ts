@@ -1,3 +1,4 @@
+import { validateLoginAccessV1 } from "./login-access.js";
 import { validateLoginPageV1 } from "./login-page.js";
 import { validatePluginInboundRegistration } from "./inbound-registration.js";
 import { validatePluginResourceCapability } from "./resource-records.js";
@@ -50,6 +51,7 @@ const TOP_LEVEL = new Set([
   "navigation",
   "frontend",
   "loginPage",
+  "loginAccess",
   "adminWorkspace",
   "localization",
   "formStarterPack",
@@ -118,6 +120,42 @@ export function validateManifest(
       (v) => VERSION.test(v),
       "Use semantic version x.y.z.",
     );
+  if (
+    record(input.loginPage) &&
+    input.loginPage.accessProvider === "self" &&
+    input.loginAccess === undefined
+  )
+    issues.push(
+      issue(
+        "$.loginAccess",
+        "required",
+        "An opted-in renderer requires its own loginAccess provider.",
+      ),
+    );
+  if (input.loginAccess !== undefined) {
+    if (!record(input.loginPage) || input.loginPage.accessProvider !== "self")
+      issues.push(
+        issue(
+          "$.loginPage",
+          "required",
+          "loginAccess requires a co-packaged renderer with accessProvider self.",
+        ),
+      );
+    issues.push(
+      ...validateLoginAccessV1(input.loginAccess).issues.map((entry) => ({
+        ...entry,
+        path: `$.loginAccess${entry.path.slice(1)}`,
+      })),
+    );
+    if (!hasMinimumVersion(input.minimumOpsRabbitVersion, 0, 15, 0))
+      issues.push(
+        issue(
+          "$.minimumOpsRabbitVersion",
+          "unsupported",
+          "loginAccess requires minimumOpsRabbitVersion 0.15.0 or later.",
+        ),
+      );
+  }
   if (input.loginPage !== undefined) {
     issues.push(
       ...validateLoginPageV1(input.loginPage).issues.map((entry) => ({

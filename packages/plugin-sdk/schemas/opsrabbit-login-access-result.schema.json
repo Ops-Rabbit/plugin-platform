@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opsrabbit.dev/schemas/login-access-result-v1.json",
+  "$defs": {
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed"],
+      "properties": {
+        "allowed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "body"],
+      "properties": {
+        "status": {
+          "enum": [200, 400, 404, 409, 422, 429, 502, 503]
+        },
+        "body": {
+          "type": ["null", "boolean", "number", "string", "array", "object"]
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/access"
+    },
+    {
+      "$ref": "#/$defs/operation"
+    }
+  ]
+}

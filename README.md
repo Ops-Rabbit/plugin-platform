@@ -153,3 +153,7 @@ It does not require a separate plugin or expose authenticated workspaces.
 The public types, validation, explicit asset inventory and executable reference
 are described in [login page v1](docs/login-page-v1.md).
 Host 0.14.0 support and a coordinated published SDK release are required.
+
+## Plugin-owned login access
+
+SDK 0.42.0 adds the separate `loginAccess` provider and `context.plugin.invoke` login broker. The host authenticates, limits and fences operations and enforces the independent provider on protected interactive requests. Providers own external policy/consent logic. See [login access v1](docs/login-access-v1.md).

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -117,6 +117,16 @@ try {
           throw new Error(
             `SDK package is missing tenant provisioning module ${file}`,
           );
+    if (manifest.name === "@opsrabbit/plugin-sdk")
+      for (const file of [
+        "dist/contracts/login-access.js",
+        "dist/contracts/login-access.d.ts",
+        "dist/validation/login-access.js",
+        "dist/testing/login-access.js",
+        "schemas/opsrabbit-login-access-result.schema.json",
+      ])
+        if (!paths.includes(file))
+          throw new Error(`SDK package is missing login access module ${file}`);
     if (
       manifest.name === "@opsrabbit/create-plugin" &&
       !paths.some((path) => path.startsWith("assets/starters/"))
@@ -133,6 +143,66 @@ try {
       !paths.includes("assets/starters/document-capture/src/index.ts.tmpl")
     )
       throw new Error("CLI package is missing the document capture starter");
+    if (manifest.name === "@opsrabbit/plugin-sdk") {
+      const consumer = join(output, "login-access-consumer");
+      await mkdir(consumer);
+      await writeFile(
+        join(consumer, "package.json"),
+        JSON.stringify({ private: true, type: "module" }),
+      );
+      execFileSync(
+        "npm",
+        [
+          "install",
+          "--ignore-scripts",
+          "--no-audit",
+          "--no-fund",
+          resolve(result.filename),
+        ],
+        { cwd: consumer, stdio: "pipe" },
+      );
+      await writeFile(
+        join(consumer, "consumer.mts"),
+        `
+import { definePlugin, validateLoginAccessV1, type PluginLoginAccessV1, type PluginLoginAccessContextV1, type LoginPluginBrokerV1 } from '@opsrabbit/plugin-sdk';
+import { createTestLoginAccessV1 } from '@opsrabbit/plugin-sdk/testing';
+import schema from '@opsrabbit/plugin-sdk/login-access-result-schema' with {type:'json'};
+const declaration:PluginLoginAccessV1={schemaVersion:'1',operations:['policy']};
+const context:PluginLoginAccessContextV1={actor:{kind:'user',id:'synthetic-user'},settings:{},signal:new AbortController().signal,request:{ipAddress:null,userAgent:null}};
+const backend=definePlugin({loginAccess:{async checkAccess(){return {allowed:false};},async invoke(){return {status:409,body:{code:'changed'}};}}}).loginAccess!;
+const broker:LoginPluginBrokerV1=createTestLoginAccessV1(declaration,backend,context);
+if(!validateLoginAccessV1(declaration).ok || schema.oneOf.length!==2 || (await broker.invoke('policy')).status!==409)throw new Error('Packed login contract failed');
+`,
+      );
+      await writeFile(
+        join(consumer, "tsconfig.json"),
+        JSON.stringify({
+          compilerOptions: {
+            strict: true,
+            target: "ES2022",
+            module: "NodeNext",
+            moduleResolution: "NodeNext",
+            resolveJsonModule: true,
+            types: [],
+            skipLibCheck: true,
+          },
+          files: ["consumer.mts"],
+        }),
+      );
+      execFileSync(
+        process.execPath,
+        [
+          join(root, "node_modules/typescript/bin/tsc"),
+          "-p",
+          join(consumer, "tsconfig.json"),
+        ],
+        { cwd: consumer, stdio: "pipe" },
+      );
+      execFileSync(process.execPath, [join(consumer, "consumer.mjs")], {
+        cwd: consumer,
+        stdio: "pipe",
+      });
+    }
     const listing = execFileSync("tar", ["-xOzf", result.filename], {
       encoding: "utf8",
       maxBuffer: 20 * 1024 * 1024,

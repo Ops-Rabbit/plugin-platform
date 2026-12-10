@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.42.0 - Unreleased
+
+- Add optional deployment-scoped loginAccess v1 declaration, dedicated registration/context, result validation, login broker and plugin_access_required readiness state.
+- Require host 0.15.0; independent provider approval, session/origin/size/rate/generation enforcement and direct API access checks remain host responsibilities. Providers own all integration configuration and external consent semantics.
+- Add schema parity, registration, reference and result-bound tests; update training and compatibility guidance.
+
 ## 0.41.0 - Unreleased
 
 - Add optional loginPage v1 on an existing plugin with separate public browser entry and explicit bounded regular-file assets. It can coexist with existing workspaces and tools.

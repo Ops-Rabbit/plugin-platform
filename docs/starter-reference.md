@@ -95,3 +95,7 @@ to adapt into an existing plugin. No additional starter id or separate plugin
 is required. It demonstrates host-discovered authentication methods, ephemeral
 password submission, combined/separate unchecked acceptance and disposal.
 See [the contract](login-page-v1.md) for host responsibilities and compatibility.
+
+## Plugin-owned login access
+
+SDK 0.42.0 adds the separate `loginAccess` provider and `context.plugin.invoke` login broker. The host authenticates, limits and fences operations and enforces the independent provider on protected interactive requests. Providers own external policy/consent logic. See [login access v1](login-access-v1.md).

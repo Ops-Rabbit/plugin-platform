@@ -47,3 +47,6 @@ export * from "./validation/channel-messaging-references.js";
 
 export * from "./contracts/login-page.js";
 export * from "./validation/login-page.js";
+
+export * from "./contracts/login-access.js";
+export * from "./validation/login-access.js";

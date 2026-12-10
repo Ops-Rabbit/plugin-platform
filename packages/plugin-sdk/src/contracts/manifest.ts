@@ -1,3 +1,4 @@
+import type { PluginLoginAccessV1 } from "./login-access.js";
 import type { PluginLoginPageV1 } from "./login-page.js";
 import type { PluginDeclaredCapabilities } from "./capabilities.js";
 import type { PluginFormStarterPackReference } from "./forms.js";
@@ -122,6 +123,7 @@ export interface PluginManifest {
   navigation?: PluginWorkspaceNavigation;
   frontend?: PluginNativeWorkspace;
   loginPage?: PluginLoginPageV1;
+  loginAccess?: PluginLoginAccessV1;
   adminWorkspace?: DeploymentAdminWorkspaceV1;
   localization?: PluginLocalizationV1;
   formStarterPack?: PluginFormStarterPackReference;

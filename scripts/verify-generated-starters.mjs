@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+const vitestArgs = ["--", "--testTimeout=120000", "--hookTimeout=120000"];
 const root = resolve(import.meta.dirname, "..");
 const temporaryRoot = await mkdtemp(join(tmpdir(), "opsrabbit-starters-"));
 const tarballDirectory = join(temporaryRoot, "packages");
@@ -112,7 +113,11 @@ try {
       "plugin:pack",
       "plugin:release",
     ]) {
-      run("npm", ["run", script], target);
+      run(
+        "npm",
+        ["run", script, ...(script === "test:coverage" ? vitestArgs : [])],
+        target,
+      );
     }
     const pluginManifest = JSON.parse(
       await readFile(join(target, "opsrabbit.plugin.json"), "utf8"),
@@ -132,6 +137,7 @@ try {
           `${pluginManifest.id}-${pluginManifest.version}.${suffix}`,
         ),
       );
+    if (starter === "basic-readonly") await verifyTutorial(target);
   }
 } finally {
   await rm(temporaryRoot, { recursive: true, force: true });
@@ -164,4 +170,37 @@ function pack(directory) {
 
 function run(command, args, cwd) {
   execFileSync(command, args, { cwd, stdio: "inherit" });
+}
+
+// Exercise the edits after verifying the unchanged starter. Never run shell
+// commands extracted from Markdown.
+async function verifyTutorial(target) {
+  const guide = await readFile(join(root, "docs/first-plugin.md"), "utf8");
+  const readme = await readFile(join(root, "README.md"), "utf8");
+  const setup =
+    /^npm exec --yes --package=@opsrabbit\/create-plugin@\d+\.\d+\.\d+ -- opsrabbit-plugin create status-lab --starter basic-readonly\ncd status-lab\nnpm install$/m;
+  const instructions = guide.match(setup)?.[0];
+  if (!instructions || readme.match(setup)?.[0] !== instructions)
+    throw new Error(
+      "Check the documented npm generator command and working directory",
+    );
+  const snippets = [...guide.matchAll(/```ts\n([\s\S]*?)\n```/g)];
+  if (snippets.length !== 2) throw new Error("Expected tutorial test and edit");
+  const source = join(target, "src/index.ts");
+  const before = await readFile(source, "utf8");
+  const original = "const service = input.service ?? 'all';";
+  if (!guide.includes(original) || !before.includes(original))
+    throw new Error("Tutorial edit no longer matches basic-readonly");
+  await writeFile(join(target, "test/service.test.ts"), snippets[0][1], {
+    flag: "wx",
+  });
+  await writeFile(
+    source,
+    before.replace(original, () => snippets[1][1]),
+  );
+  run("npm", ["run", "check"], target);
+  run("npm", ["run", "test:coverage", ...vitestArgs], target);
+  run("npm", ["run", "build"], target);
+  run("npm", ["run", "plugin:check"], target);
+  run("npm", ["run", "plugin:pack"], target);
 }

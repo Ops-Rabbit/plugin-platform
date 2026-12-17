@@ -1,5 +1,41 @@
 # Starter and reference plugins
 
+[Documentation index](README.md) · [First plugin](first-plugin.md) · [Recipes](cookbook.md)
+
+Every starter is a complete executable reference implementation bundled with
+`@opsrabbit/create-plugin`; no private checkout or network template download is
+needed. From a clean directory list the available starters, then follow the [cookbook](cookbook.md).
+
+```bash
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin examples list --verbose
+```
+
+| Starter                       | Capabilities                    | Demonstrates                                                        |
+| ----------------------------- | ------------------------------- | ------------------------------------------------------------------- |
+| `basic-readonly`              | `tools`                         | Tenant-scoped read operation and structured logging                 |
+| `operational-action`          | `actions`                       | Validated input, write permission declaration, actor attribution    |
+| `scheduled-tenant-job`        | `scheduledJobs`                 | Tenant-scoped background work and cancellation                      |
+| `database-tenant-records`     | named tool and tenant records   | Host-brokered persistence with no SQL client or credentials         |
+| `forms-workflow`              | Forms metadata and read tool    | Root/follow-up forms, configured stages, numbering, host boundary   |
+| `forms-insights`              | Forms analytics and Insights    | Catalog, templates, editable dashboard, Records drill-through       |
+| `service-ingress`             | ingress, database, object store | Scoped tokens, journaled Drizzle migrations, evidence uploads       |
+| `knowledge-publisher`         | action and Knowledge write      | Plugin-owned source ingestion and explicit index publication        |
+| `knowledge-email-processor`   | pure Knowledge email processor  | Evidence-backed IMAP sectioning and email-candidate post-processing |
+| `connection-knowledge-review` | Connection, Forms, Knowledge    | Typed IMAP selection, approval-gated publication, family retrieval  |
+| `native-workspace`            | Forms frontend capabilities     | Precompiled browser workspace, Shadow DOM styling, lifecycle ABI    |
+| `interaction-policy`          | deployment interaction policy   | Transactional admission, composer status, admin UI, and deletion    |
+| `structured-classification`   | action, job, classification     | Bounded governed recommendation with explicit failure outcomes      |
+| `agent-run`                   | actions, agent runs             | Bound tenant agent run, completion delivery, run observation        |
+| `document-capture`            | action, job, document capture   | Host URL capture with lineage, typed failures, fail-closed absence  |
+
+Each generated repository includes unit tests, coverage enforcement, TypeScript
+checks, a pinned GitHub Actions workflow, README, `AGENTS.md`, manifest, and
+deterministic package command. The platform CI regenerates all fifteen from the
+packed npm candidates, installs them outside the workspace, and runs every
+documented quality command before either public package can be released.
+
+## Additional references
+
 The versioned persona host helpers in SDK 0.25.0 are documented in [Persona host helpers v1](persona-host-v1.md) with an executable typed reference. Generated starter ids do not receive this reviewed-provider-only service.
 
 The `basic-readonly` starter demonstrates optional `onUpdate` progress using the
@@ -49,36 +85,7 @@ The `forms-workflow` starter declares `navigation.section: "operations"`.
 See [navigation sections](plugin-navigation-sections-v1.md) for all four groups
 and the release dependency. Host authorization remains independent of placement.
 
-Every starter is a complete executable reference implementation bundled with
-`@opsrabbit/create-plugin`; no private checkout or network template download is
-needed. Run `opsrabbit-plugin examples list` to see the ids and generate one with
-`opsrabbit-plugin create <name> --starter <id>`.
-
-| Starter                       | Capabilities                    | Demonstrates                                                        |
-| ----------------------------- | ------------------------------- | ------------------------------------------------------------------- |
-| `basic-readonly`              | `tools`                         | Tenant-scoped read operation and structured logging                 |
-| `operational-action`          | `actions`                       | Validated input, write permission declaration, actor attribution    |
-| `scheduled-tenant-job`        | `scheduledJobs`                 | Tenant-scoped background work and cancellation                      |
-| `database-tenant-records`     | named tool and tenant records   | Host-brokered persistence with no SQL client or credentials         |
-| `forms-workflow`              | Forms metadata and read tool    | Root/follow-up forms, configured stages, numbering, host boundary   |
-| `forms-insights`              | Forms analytics and Insights    | Catalog, templates, editable dashboard, Records drill-through       |
-| `service-ingress`             | ingress, database, object store | Scoped tokens, journaled Drizzle migrations, evidence uploads       |
-| `knowledge-publisher`         | action and Knowledge write      | Plugin-owned source ingestion and explicit index publication        |
-| `knowledge-email-processor`   | pure Knowledge email processor  | Evidence-backed IMAP sectioning and email-candidate post-processing |
-| `connection-knowledge-review` | Connection, Forms, Knowledge    | Typed IMAP selection, approval-gated publication, family retrieval  |
-| `native-workspace`            | Forms frontend capabilities     | Precompiled browser workspace, Shadow DOM styling, lifecycle ABI    |
-| `interaction-policy`          | deployment interaction policy   | Transactional admission, composer status, admin UI, and deletion    |
-| `structured-classification`   | action, job, classification     | Bounded governed recommendation with explicit failure outcomes      |
-| `agent-run`                   | actions, agent runs             | Bound tenant agent run, completion delivery, run observation        |
-| `document-capture`            | action, job, document capture   | Host URL capture with lineage, typed failures, fail-closed absence  |
-
-Each generated repository includes unit tests, coverage enforcement, TypeScript
-checks, a pinned GitHub Actions workflow, README, `AGENTS.md`, manifest, and
-deterministic package command. The platform CI regenerates all fifteen from the
-packed npm candidates, installs them outside the workspace, and runs every
-documented quality command before either public package can be released.
-
-The next-release [resource workspace reference](../packages/plugin-sdk/reference/resource-workspace.mjs) demonstrates specialist resource registration/query/deletion/enrichment boundaries without adding a generated starter ID. Its clean consumer installs the packed SDK outside this workspace. Read the [host responsibilities](resource-workspaces-v1.md) before implementing a dependent plugin.
+The [resource workspace reference](../packages/plugin-sdk/reference/resource-workspace.mjs) demonstrates specialist resource registration/query/deletion/enrichment boundaries without adding a generated starter ID. Its clean consumer installs the packed SDK outside this workspace. Read the [host responsibilities](resource-workspaces-v1.md) before implementing a dependent plugin.
 
 ## Inbound registration configuration reference
 
@@ -88,7 +95,7 @@ The adapter-only messaging reference `packages/plugin-sdk/reference/channel-mess
 
 `packages/plugin-sdk/reference/channel-messaging-consumer.ts` compiles outside the workspace against the packed SDK, covering request/result types, optional resolver context and existing adapters. The same consumer script checks a deliberately invalid request fails compilation without using type suppression comments.
 
-## Login capability reference (next release)
+## Login capability reference
 
 `packages/plugin-sdk/reference/login-page.mjs` is an executable browser module
 to adapt into an existing plugin. No additional starter id or separate plugin

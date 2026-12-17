@@ -57,7 +57,7 @@ approval gates before publication or high-impact action. The host returns
 ## Executable reference
 
 ```bash
-npm create @opsrabbit/plugin@latest governed-classifier -- --starter structured-classification
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin create governed-classifier --starter structured-classification
 ```
 
 The starter exercises an operator action and scheduled job, explicit

@@ -107,7 +107,7 @@ The CLI includes a complete reference with Forms metadata, analytics and
 template routes, settings, widget layouts, and tests:
 
 ```bash
-npm create @opsrabbit/plugin@latest quality-insights -- --starter forms-insights
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin create quality-insights --starter forms-insights
 cd quality-insights
 npm install
 npm run check

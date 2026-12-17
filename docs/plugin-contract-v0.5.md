@@ -52,5 +52,5 @@ Forms database or recreate the workflow runtime.
 Generate a complete reference with:
 
 ```bash
-npm create @opsrabbit/plugin@latest my-workflow -- --starter forms-workflow
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin create my-workflow --starter forms-workflow
 ```

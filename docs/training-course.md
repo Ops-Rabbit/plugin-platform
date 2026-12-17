@@ -1,106 +1,6 @@
 # Building Governed OpsRabbit Plugins
 
-## Signed-in identity and sign-out (SDK 0.40.0)
-
-A workspace can show who is signed in and offer Sign out without building authentication. Request `actor.email.read` to receive the user's own email as `context.actor.email`, and `session.end` to receive `context.session.signOut()`. Set `minimumOpsRabbitVersion` to 0.13.0. Treat absent members as "not available" and hide the control. Call `signOut()` only from a click, after `context.confirmation.confirm`, and keep the button disabled while the host navigates to its login page. Display the email, but never store, log or send it anywhere; never call authentication endpoints or clear cookies yourself. See [workspace signed-in identity and sign-out v1](workspace-session-identity-v1.md).
-
-## Embedded identity assertion (SDK 0.38.0)
-
-`context.embeddedChat.identityAssertion` is an optional host-signed ES256 compact JWS asserting that an Embedded Chat tool call runs for the verified `externalUserId` of `widgetId` in the tenant. The host mints one per Embedded Chat tool call, valid for 60 seconds, only when an admin lists the plugin in the widget's identity assertion setting; otherwise, and on older hosts, it is absent, and there is no manifest capability or host version gate. When your tool calls its own downstream API, forward the assertion unchanged over HTTPS so the API can verify the end user against the tenant's public JWKS. Never log, persist, return, or display it, and never send it anywhere else. Test both cases with `createTestContext({ embeddedChat: { widgetId, externalUserId, identityAssertion } })`, and walk through the [executable reference](../packages/plugin-sdk/reference/embedded-identity-assertion.mjs), whose downstream half applies the verification checklist in [embedded identity assertion v1](embedded-identity-assertion-v1.md).
-
-## Tenant provisioning (SDK 0.37.0)
-
-A plugin that sells to many customers can onboard them from its own workspace without building
-user management. Declare `capabilities.tenantProvisioning: { schemaVersion: "1", logo: true }`,
-request `tenant.provisioning.manage` in the native frontend, keep `navigation.adminOnly` off, and
-set `minimumOpsRabbitVersion` to 0.12.0. The same workspace serves two audiences: call
-`context.tenantProvisioning.getAuthority()` and show provisioning screens only to deployment
-admins; everyone else gets the customer experience, because new tenants open on this workspace
-full screen. `createCustomer` creates the tenant, its first admin, admin access and your plugin's
-enablement in one host transaction. Generate one `requestId` per submitted form and reuse it for
-retries; a replay never returns a second password, and a lost password is recovered only with
-`resetAdminCredential`. Show the temporary password once and drop it: never store, log, send, or
-audit it. Upload the logo as a separate call that can be retried. Walk through the
-[executable reference](../packages/plugin-sdk/reference/tenant-provisioning.mjs) and test with
-`createTestTenantProvisioningService`, including the `snapshot()` check that no credential is
-retained. See [tenant provisioning v1](tenant-provisioning-v1.md).
-
-## Chat turn records (SDK 0.33.0)
-
-An interaction policy that charges or limits chat turns often needs to show administrators what
-was asked. Declare `capabilities.chatTurnRecords: { schemaVersion: "1", read: true }` next to
-`chatTurnAdmission`, keep the turn ids your admission already receives, and read the question,
-answer feedback, and optional feedback comment (SDK 0.36.0; treat a missing `feedbackComment`
-like `null`) on demand with `context.chatTurnRecords.getTurns({ turnIds })` from a
-`requiredRole: "admin"` workspace route. The host returns only turns your plugin admitted,
-audits every successful read, and limits each route invocation to four calls of up to 25 ids. Walk through
-the [executable reference](../packages/plugin-sdk/reference/chat-turn-records.mjs) and its tests:
-batch ids, check results with `validateChatTurnRecordsResult`, and show "not available" when the
-broker is missing or a read fails. Never store, log, or audit the returned text. See
-[chat turn records v1](chat-turn-records-v1.md).
-
-## Document capture (SDK 0.32.0)
-
-Generate `document-capture`. Declare `capabilities.documentCapture` with `sources: ["url"]` and bind `external` actions or scheduled jobs; the host fetches the URL under tenant Web Access policy and returns canonical text with requested and final URL, hashes and extractor version. Never fetch evidence URLs from plugin code. Handle `{ ok: false }` results, treat unknown error codes as generic failures, and check that `context.documentCapture` is present before use. Captured text is untrusted content: decide its retention and lineage before storing it, and keep it out of logs. Test unbound invocations, failure mapping and cancellation with `createAuthorizedTestContext`. See [the contract](plugin-document-capture-v1.md).
-
-## Agent runs (SDK 0.31.0)
-
-Generate `agent-run`. A binding in `capabilities.agentRuns` names the agent setting, the start/get/cancel actions and the completion handler; it declares no limits because size, deadline and capacity are host policy. Start a run with exactly one of `instructions` or `presetId`, JSON `inputs` and an optional `outputSchema`. Treat agent output as untrusted and validate it with `matchesPluginAgentRunOutputSchema`. Completion delivery is at most once, so keep handlers idempotent by `runId` and read the canonical result through the get action. Test that unbound actions get no broker and that observation closes on workspace cleanup. See [the contract](plugin-agent-runs-v1.md).
-
-## Persona host helpers (SDK 0.25.0)
-
-The reviewed Data Insight SQL provider declares `capabilities.personaHost: { schemaVersion: "1" }` and checks `context.host` before calling any helper. Group listing returns only active tenant groups; user listing and dashboard materialization require a current signed-in tenant admin at the host. Walk through the [typed executable reference](../packages/plugin-sdk/test/fixtures/persona-host-reference.ts) and its missing-capability/group tests. A manifest declaration never grants authority, and this optional service is unavailable to ordinary generated starter ids. The host owns policy audit, rollback, revocation, and dashboard deletion. Use the published SDK and a compatible host release; a local type extension is not a public plugin contract.
-
-## Tool execution progress (SDK 0.24.0)
-
-Tool handlers may accept an optional third `onUpdate` argument. Emit
-`onUpdate?.('Checking available case data')` during work, then return the usual
-final result. Partial output uses the existing `PluginToolOutput` contract.
-The `basic-readonly` starter tests both callback-present and callback-absent
-execution. Updates stop on completion, failure or cancellation; normal approval,
-authorization and output policies remain in force. Keep honoring `context.signal`.
-See [the contract and host responsibilities](plugin-contract-v0.24.md).
-
-## Channel messaging capability
-
-For thread follow-ups (SDK 0.27.0), check `supportsThreadReplies === true`,
-pass the root `threadId` returned by the first send with the same destination,
-and retain that root across subsequent replies. Unsupported hosts/adapters must
-fail closed; never omit the requested root and accidentally post a new message.
-The host applies existing actor/channel/agent permissions and audit to replies.
-
-The SDK 0.27.0 [channel messaging v1 contract](channel-messaging-v1.md) adds a
-host-bound broker for starting messages through an existing channel connection.
-Study the reference and schema-parity tests. Authentication reuse does not confer
-agent authority: the host must separately check runtime identity, tenant,
-allowlists and live resource permissions. Never accept tokens or acting-agent
-overrides in tool arguments, and never retry an ambiguous post automatically.
-Runtime availability requires a compatible host that supplies the optional broker.
-
-## Channel approval capability
-
-The [channel approval contract](plugin-contract-v0.23.md) adds an optional
-instance-scoped host capability. Channel adapters authenticate the provider
-interaction and verify an active human with current conversation access. The host
-checks tenant, installation, inbound, thread/turn and current service-principal
-authority, then atomically stores decision and external actor audit before resume.
-Stable workspace/user IDs identify the approver; mutable display names are only
-supplementary evidence. Offer one-time approve/reject, never a saved policy rule.
-
-Exercise `packages/plugin-sdk/reference/channel-approvals.mjs` through the packed
-outside-workspace consumer check. Discuss why a remote post can succeed despite
-a lost response, and why an acknowledged decision cannot be reversed by a failed
-Slack display update. Do not import host internals, create an unclassified plugin
-store or use a system-actor bypass when a host lacks the capability. Package
-release and supporting-host implementation are prerequisites for using it live.
-For parent deletion, stage a minimal host-owned cleanup tombstone atomically,
-fence old delivery work and remove both the card and decision receipt. The separate
-cleanup lease reports removal or definitive absence; provider/access errors retain
-observable failed work. The consumer reference uses stubs and is not evidence of
-a host's actual authorization, atomic audit or concurrent lifecycle implementation.
-
-An instructor-ready, source-backed course for `@opsrabbit/plugin-sdk` 0.25.0
-and `@opsrabbit/create-plugin` 0.25.0.
+[Documentation index](README.md) · [Beginner walkthrough](first-plugin.md) · [Install lab](install-and-use.md) · [Capstone](#capstone-field-inspection-hub)
 
 ## Course promise
 
@@ -163,7 +63,7 @@ alone:
 
 The contract-history documents explain why features exist. Current SDK types,
 validators, schemas, generated starters, and tests decide the syntax taught
-here. The public SDK and create-plugin CLI are version 0.25.0, and the manifest `apiVersion` is
+here. The [tutorial versions](compatibility.md) are pinned separately from the host. The manifest `apiVersion` is
 `1.0`; those are separate version axes.
 
 ---
@@ -224,7 +124,7 @@ commands, and produce a reviewable ZIP.
 ### Discover the executable references
 
 ```bash
-npx opsrabbit-plugin examples list --verbose
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin examples list --verbose
 ```
 
 The fifteen current starter ids are:
@@ -254,69 +154,12 @@ identity linkage without corrupting retained domain facts.
 
 ### Lab: read-only tenant status
 
-```bash
-npm create @opsrabbit/plugin@latest status-lab -- --starter basic-readonly
-cd status-lab
-npm install
-npm run check
-npm run test:coverage
-npm run build
-npm run plugin:check
-npm run plugin:pack
-```
-
-The generated runtime follows this current SDK shape:
-
-```ts
-import { definePlugin, toolResult } from "@opsrabbit/plugin-sdk";
-
-export default definePlugin({
-  tools: [
-    {
-      id: "status-summary",
-      description: "Returns a tenant-scoped status summary.",
-      risk: "read",
-      audience: "all",
-      requiredPermission: "read",
-      async run(input: { service?: string }, context) {
-        const service = input.service ?? "all";
-        context.logger.info("status summary requested", {
-          tenantId: context.tenantId,
-          service,
-        });
-        return toolResult("Status summary is ready.", {
-          tenantId: context.tenantId,
-          service,
-          status: "unknown",
-        });
-      },
-    },
-  ],
-});
-```
-
-The manifest must declare the same id and security metadata:
-
-```json
-{
-  "id": "status-lab",
-  "name": "Status Lab",
-  "version": "0.1.0",
-  "description": "Tenant status training plugin",
-  "apiVersion": "1.0",
-  "main": "./dist/index.js",
-  "capabilities": {
-    "tools": [
-      {
-        "id": "status-summary",
-        "risk": "read",
-        "audience": "all",
-        "requiredPermission": "read"
-      }
-    ]
-  }
-}
-```
+Complete [Status Lab](first-plugin.md) through the local invocation. Compare
+the [generated implementation](../packages/create-plugin/assets/starters/basic-readonly/src/index.ts.tmpl)
+and [manifest](../packages/create-plugin/assets/starters/basic-readonly/opsrabbit.plugin.json.tmpl).
+The generator replaces template placeholders with project values. Keep both
+exports and the progress callback. For the optional live lab, follow
+[installation and first use](install-and-use.md).
 
 `toolResult(text, value)` provides concise agent-visible text and a structured
 JSON value. An ordinary JSON return is also valid.
@@ -351,7 +194,7 @@ See [Plugin Contract 0.22](./plugin-contract-v0.22.md).
 ### Checkpoint
 
 Open the generated ZIP and identify its manifest, compiled entrypoint, package
-metadata, inventory, and starter assets. Explain why packaging runs the compiled
+metadata and license files. Explain why packaging runs the compiled
 entrypoint only for trusted source.
 
 ---
@@ -395,18 +238,17 @@ invocation time.
 
 ### Lab: controlled action
 
-Generate `operational-action`. Require both `itemId` and `reason`; return the
-authorized `context.actor.id`, never an actor id supplied by the request.
+Generate `operational-action` as described in the [cookbook](cookbook.md).
+Trace how it requires both `itemId` and `reason` and returns the host actor ID.
 
-Then perform these mutations one at a time and run `npm run plugin:check`:
+Try each mutation independently. Run `npm run build` first. If compilation succeeds, run `npm run plugin:check`. Restore the original files between attempts.
 
 1. Change the runtime id but not the manifest.
 2. Change runtime `risk` from `write` to `read`.
 3. Register an undeclared action.
 4. Declare an action without registering it.
 
-Each case must fail. Restore parity and add a negative unit test for blank
-justification.
+Each case must fail at compilation or validation. Restore parity, rebuild and verify a successful check. Inspect the negative tests for blank justification.
 
 ### Security discussion
 
@@ -751,7 +593,7 @@ review. Upload does not activate the plugin.
 For an immutable release:
 
 ```bash
-npm run plugin:release -- --tag v1.2.3
+npm run plugin:release -- --tag v0.1.0
 ```
 
 The package and manifest versions must match the exact tag. Release output
@@ -783,7 +625,7 @@ storage credentials.
 ## Starting point
 
 ```bash
-npm create @opsrabbit/plugin@latest field-inspection-hub -- --starter forms-insights
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin create field-inspection-hub --starter forms-insights
 cd field-inspection-hub
 npm install
 ```
@@ -1043,7 +885,7 @@ Every tuple also requires the approval transition type, transition id, reviewer 
 
 For incident-oriented modules, use the declared Inbound lifecycle handler described in [Inbound lifecycle v1](inbound-lifecycle-v1.md). Keep plugin incident persistence separate from host-owned investigation threads. Validate envelopes before handler entry; schema validity is not authority. The host must bind tenant, plugin availability, origin, grants and persistence policy. Consumer mutation and deduplication receipts commit together; preserve per-change revisions and terminal deletion fences. Test duplicate/reordered events, tenant mismatch, cancellation and transaction failure without invoking models. Host delivery and cross-tenant grant contracts are separate prerequisites, not implied by a handler declaration.
 
-## Specialist workspaces and owned resource stores (next release)
+## Specialist workspaces and owned resource stores
 
 Use `plugin_workspace` navigation for a specialist page over dedicated plugin SQL, with the existing shadow-DOM ABI and declared actions. Do not invent a Forms starter or configured-Forms dependency for it. Ordinary configurable records still use Forms. A page does not grant access.
 
@@ -1084,3 +926,104 @@ not make an older host compatible.
 ## Plugin-owned login access
 
 SDK 0.42.0 adds the separate `loginAccess` provider and `context.plugin.invoke` login broker. The host authenticates, limits and fences operations and enforces the independent provider on protected interactive requests. Providers own external policy/consent logic. See [login access v1](login-access-v1.md).
+
+# Advanced capability notes
+
+## Signed-in identity and sign-out (SDK 0.40.0)
+
+A workspace can show who is signed in and offer Sign out without building authentication. Request `actor.email.read` to receive the user's own email as `context.actor.email`, and `session.end` to receive `context.session.signOut()`. Set `minimumOpsRabbitVersion` to 0.13.0. Treat absent members as "not available" and hide the control. Call `signOut()` only from a click, after `context.confirmation.confirm`, and keep the button disabled while the host navigates to its login page. Display the email, but never store, log or send it anywhere; never call authentication endpoints or clear cookies yourself. See [workspace signed-in identity and sign-out v1](workspace-session-identity-v1.md).
+
+## Embedded identity assertion (SDK 0.38.0)
+
+`context.embeddedChat.identityAssertion` is an optional host-signed ES256 compact JWS asserting that an Embedded Chat tool call runs for the verified `externalUserId` of `widgetId` in the tenant. The host mints one per Embedded Chat tool call, valid for 60 seconds, only when an admin lists the plugin in the widget's identity assertion setting; otherwise, and on older hosts, it is absent, and there is no manifest capability or host version gate. When your tool calls its own downstream API, forward the assertion unchanged over HTTPS so the API can verify the end user against the tenant's public JWKS. Never log, persist, return, or display it, and never send it anywhere else. Test both cases with `createTestContext({ embeddedChat: { widgetId, externalUserId, identityAssertion } })`, and walk through the [executable reference](../packages/plugin-sdk/reference/embedded-identity-assertion.mjs), whose downstream half applies the verification checklist in [embedded identity assertion v1](embedded-identity-assertion-v1.md).
+
+## Tenant provisioning (SDK 0.37.0)
+
+A plugin that sells to many customers can onboard them from its own workspace without building
+user management. Declare `capabilities.tenantProvisioning: { schemaVersion: "1", logo: true }`,
+request `tenant.provisioning.manage` in the native frontend, keep `navigation.adminOnly` off, and
+set `minimumOpsRabbitVersion` to 0.12.0. The same workspace serves two audiences: call
+`context.tenantProvisioning.getAuthority()` and show provisioning screens only to deployment
+admins; everyone else gets the customer experience, because new tenants open on this workspace
+full screen. `createCustomer` creates the tenant, its first admin, admin access and your plugin's
+enablement in one host transaction. Generate one `requestId` per submitted form and reuse it for
+retries; a replay never returns a second password, and a lost password is recovered only with
+`resetAdminCredential`. Show the temporary password once and drop it: never store, log, send, or
+audit it. Upload the logo as a separate call that can be retried. Walk through the
+[executable reference](../packages/plugin-sdk/reference/tenant-provisioning.mjs) and test with
+`createTestTenantProvisioningService`, including the `snapshot()` check that no credential is
+retained. See [tenant provisioning v1](tenant-provisioning-v1.md).
+
+## Chat turn records (SDK 0.33.0)
+
+An interaction policy that charges or limits chat turns often needs to show administrators what
+was asked. Declare `capabilities.chatTurnRecords: { schemaVersion: "1", read: true }` next to
+`chatTurnAdmission`, keep the turn ids your admission already receives, and read the question,
+answer feedback, and optional feedback comment (SDK 0.36.0; treat a missing `feedbackComment`
+like `null`) on demand with `context.chatTurnRecords.getTurns({ turnIds })` from a
+`requiredRole: "admin"` workspace route. The host returns only turns your plugin admitted,
+audits every successful read, and limits each route invocation to four calls of up to 25 ids. Walk through
+the [executable reference](../packages/plugin-sdk/reference/chat-turn-records.mjs) and its tests:
+batch ids, check results with `validateChatTurnRecordsResult`, and show "not available" when the
+broker is missing or a read fails. Never store, log, or audit the returned text. See
+[chat turn records v1](chat-turn-records-v1.md).
+
+## Document capture (SDK 0.32.0)
+
+Generate `document-capture`. Declare `capabilities.documentCapture` with `sources: ["url"]` and bind `external` actions or scheduled jobs; the host fetches the URL under tenant Web Access policy and returns canonical text with requested and final URL, hashes and extractor version. Never fetch evidence URLs from plugin code. Handle `{ ok: false }` results, treat unknown error codes as generic failures, and check that `context.documentCapture` is present before use. Captured text is untrusted content: decide its retention and lineage before storing it, and keep it out of logs. Test unbound invocations, failure mapping and cancellation with `createAuthorizedTestContext`. See [the contract](plugin-document-capture-v1.md).
+
+## Agent runs (SDK 0.31.0)
+
+Generate `agent-run`. A binding in `capabilities.agentRuns` names the agent setting, the start/get/cancel actions and the completion handler; it declares no limits because size, deadline and capacity are host policy. Start a run with exactly one of `instructions` or `presetId`, JSON `inputs` and an optional `outputSchema`. Treat agent output as untrusted and validate it with `matchesPluginAgentRunOutputSchema`. Completion delivery is at most once, so keep handlers idempotent by `runId` and read the canonical result through the get action. Test that unbound actions get no broker and that observation closes on workspace cleanup. See [the contract](plugin-agent-runs-v1.md).
+
+## Persona host helpers (SDK 0.25.0)
+
+The reviewed Data Insight SQL provider declares `capabilities.personaHost: { schemaVersion: "1" }` and checks `context.host` before calling any helper. Group listing returns only active tenant groups; user listing and dashboard materialization require a current signed-in tenant admin at the host. Walk through the [typed executable reference](../packages/plugin-sdk/test/fixtures/persona-host-reference.ts) and its missing-capability/group tests. A manifest declaration never grants authority, and this optional service is unavailable to ordinary generated starter ids. The host owns policy audit, rollback, revocation, and dashboard deletion. Use the published SDK and a compatible host release; a local type extension is not a public plugin contract.
+
+## Tool execution progress (SDK 0.24.0)
+
+Tool handlers may accept an optional third `onUpdate` argument. Emit
+`onUpdate?.('Checking available case data')` during work, then return the usual
+final result. Partial output uses the existing `PluginToolOutput` contract.
+The `basic-readonly` starter tests both callback-present and callback-absent
+execution. Updates stop on completion, failure or cancellation; normal approval,
+authorization and output policies remain in force. Keep honoring `context.signal`.
+See [the contract and host responsibilities](plugin-contract-v0.24.md).
+
+## Channel messaging capability
+
+For thread follow-ups (SDK 0.27.0), check `supportsThreadReplies === true`,
+pass the root `threadId` returned by the first send with the same destination,
+and retain that root across subsequent replies. Unsupported hosts/adapters must
+fail closed; never omit the requested root and accidentally post a new message.
+The host applies existing actor/channel/agent permissions and audit to replies.
+
+The SDK 0.27.0 [channel messaging v1 contract](channel-messaging-v1.md) adds a
+host-bound broker for starting messages through an existing channel connection.
+Study the reference and schema-parity tests. Authentication reuse does not confer
+agent authority: the host must separately check runtime identity, tenant,
+allowlists and live resource permissions. Never accept tokens or acting-agent
+overrides in tool arguments, and never retry an ambiguous post automatically.
+Runtime availability requires a compatible host that supplies the optional broker.
+
+## Channel approval capability
+
+The [channel approval contract](plugin-contract-v0.23.md) adds an optional
+instance-scoped host capability. Channel adapters authenticate the provider
+interaction and verify an active human with current conversation access. The host
+checks tenant, installation, inbound, thread/turn and current service-principal
+authority, then atomically stores decision and external actor audit before resume.
+Stable workspace/user IDs identify the approver; mutable display names are only
+supplementary evidence. Offer one-time approve/reject, never a saved policy rule.
+
+Exercise `packages/plugin-sdk/reference/channel-approvals.mjs` through the packed
+outside-workspace consumer check. Discuss why a remote post can succeed despite
+a lost response, and why an acknowledged decision cannot be reversed by a failed
+Slack display update. Do not import host internals, create an unclassified plugin
+store or use a system-actor bypass when a host lacks the capability. Package
+release and supporting-host implementation are prerequisites for using it live.
+For parent deletion, stage a minimal host-owned cleanup tombstone atomically,
+fence old delivery work and remove both the card and decision receipt. The separate
+cleanup lease reports removal or definitive absence; provider/access errors retain
+observable failed work. The consumer reference uses stubs and is not evidence of
+a host's actual authorization, atomic audit or concurrent lifecycle implementation.

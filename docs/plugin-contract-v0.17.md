@@ -26,7 +26,7 @@ role demotion fails closed.
 ## Executable reference
 
 ```bash
-npm create @opsrabbit/plugin@latest native-review -- --starter native-workspace
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin create native-review --starter native-workspace
 ```
 
 The generated starter declares and allowlists one action and tests both its

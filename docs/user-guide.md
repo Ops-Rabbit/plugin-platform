@@ -10,18 +10,7 @@ This guide is for plugin users, tenant administrators, and solution teams. It
 explains what plugins can do and how they are normally used. It is not a
 low-level SDK contract.
 
-## Deployment interaction policies
-
-Plugins using contract 0.14 can govern acceptance of signed-in web-chat turns
-and contribute a deployment-admin workspace. Enablement is deployment-global
-for this capability: disabling the plugin unregisters admission, composer, and
-administration contributions while preserving its data. Composer status is
-advisory; the transactional admission decision is final.
-
-Only deployment admins may use the contributed workspace and mutations. Plugin
-localization bundles provide display text while the host supplies generic chrome.
-Package removal must follow the host's fenced data-disposition workflow so
-retained data, legal holds, and lifecycle handlers are not orphaned.
+[Documentation index](README.md) · [Step-by-step installation and first use](install-and-use.md) · [Troubleshooting](troubleshooting.md)
 
 ## What a plugin can add
 
@@ -85,19 +74,17 @@ isolation.
 
 ### 1. Install or upload the plugin package
 
-An administrator uploads the plugin ZIP or installs it from an approved release
-source. OpsRabbit validates the manifest, package inventory, required host
-version, required entitlements, declared capabilities, and packaged assets.
+A deployment administrator uploads a release ZIP for static inspection. Check
+the manifest, package inventory, required host version and packaged assets.
+Unsupported manifest fields, incompatible host versions and inconsistent
+migration metadata can block installation. Static inspection does not execute
+the plugin. Follow [the review walkthrough](install-and-use.md) before activation.
 
-If validation fails, the plugin is not activated. Common causes are:
+### 2. Deploy and enable the plugin
 
-- the host version is older than the plugin requires;
-- a required license entitlement is missing;
-- the manifest declares unsupported properties;
-- database migration metadata is missing or inconsistent;
-- runtime registrations do not match the manifest.
-
-### 2. Deploy or enable the plugin
+Approval, deployment and enablement are separate steps. A mismatch between
+runtime registrations and the manifest can prevent loading even after a ZIP
+passes static inspection.
 
 After installation, the administrator enables the plugin globally or for a
 specific tenant, depending on the plugin type. Some plugins are tenant-scoped,
@@ -375,6 +362,19 @@ entitlements together.
 - Was the Forms starter pack published?
 - Does the plugin analytics catalog validate against the published fields?
 - Does the user have permission to view or materialize the dashboard?
+
+## Deployment interaction policies
+
+Plugins using contract 0.14 can govern acceptance of signed-in web-chat turns
+and contribute a deployment-admin workspace. Enablement is deployment-global
+for this capability: disabling the plugin unregisters admission, composer, and
+administration contributions while preserving its data. Composer status is
+advisory; the transactional admission decision is final.
+
+Only deployment admins may use the contributed workspace and mutations. Plugin
+localization bundles provide display text while the host supplies generic chrome.
+Package removal must follow the host's fenced data-disposition workflow so
+retained data, legal holds, and lifecycle handlers are not orphaned.
 
 ## What plugin authors should keep stable
 

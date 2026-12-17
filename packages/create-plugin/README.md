@@ -1,15 +1,17 @@
 # `@opsrabbit/create-plugin`
 
+See the [first plugin tutorial](../../docs/first-plugin.md) for prerequisites, expected results and installation.
+
 Create an isolated, testable OpsRabbit plugin repository:
 
 ```bash
-npm create @opsrabbit/plugin@latest my-plugin -- --starter basic-readonly
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin create my-plugin --starter basic-readonly
 cd my-plugin
 npm install
 npm test
 npm run build
-npx opsrabbit-plugin check
-npx opsrabbit-plugin pack
+npm run plugin:check
+npm run plugin:pack
 ```
 
 `check` loads the plugin's compiled entry so it can compare runtime
@@ -108,7 +110,7 @@ plugin workspace's Records tab. Agents use the host's generic Data Insight
 catalog and bounded query tools; the plugin does not reimplement them.
 
 ```bash
-npm create @opsrabbit/plugin@latest quality-insights -- --starter forms-insights
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin create quality-insights --starter forms-insights
 ```
 
 Use `service-ingress` as the reference for scoped API-token ingress,

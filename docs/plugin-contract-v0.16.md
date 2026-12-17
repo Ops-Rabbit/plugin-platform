@@ -75,7 +75,7 @@ must not use caller-supplied tenant ids or unbounded metadata scans.
 ## Executable reference
 
 ```bash
-npm create @opsrabbit/plugin@latest governed-review -- --starter connection-knowledge-review
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin create governed-review --starter connection-knowledge-review
 ```
 
 The generated tests cover invocation-bound selector authorization, bounded

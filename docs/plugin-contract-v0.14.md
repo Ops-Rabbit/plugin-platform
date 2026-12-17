@@ -57,7 +57,7 @@ capability is unavailable.
 Generate the executable reference with:
 
 ```bash
-npm create @opsrabbit/plugin@latest my-policy -- --starter interaction-policy
+npm exec --yes --package=@opsrabbit/create-plugin@0.42.0 -- opsrabbit-plugin create my-policy --starter interaction-policy
 ```
 
 The starter is deliberately small. Production accounting policies must add
